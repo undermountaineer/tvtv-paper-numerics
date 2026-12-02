@@ -19,12 +19,6 @@ depth, model parameters and solver settings. The experiment ID includes the
 configuration contents and relevant source identities; the configuration's
 filename is not part of that identity.
 
-`configs/synthetic_256.json` is identical in contents to the generated
-`configs/meeting_256_stopping_fixed.json`, if that continuation config exists.
-`configs/synthetic_512.json` is identical to `configs/meeting_512.json`.
-These are naming aliases; switching between each pair does not start a different
-protocol. Earlier filenames and commands remain available for compatibility.
-
 Use the same configuration for preparing, solving, reporting, validating and
 exporting. The latest-output pointer is only a convenience; the protocol ID and
 configuration identify the result. Never infer a run's settings from a folder

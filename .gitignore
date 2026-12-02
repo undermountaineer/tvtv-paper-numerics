@@ -34,3 +34,7 @@ Thumbs.db
 
 # Generated experiment report pointers.
 /EXPERIMENT_REPORT_*.txt
+
+# Sectors experiment (sectors/): Middlebury input data and generated outputs.
+/sectors/data/
+/sectors/out/

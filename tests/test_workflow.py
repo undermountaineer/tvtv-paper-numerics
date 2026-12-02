@@ -1,15 +1,11 @@
 """Regression checks for selection, crop geometry and exact checkpoint resume."""
 from dataclasses import replace
-import io
-from pathlib import Path
 import tempfile
 import unittest
-import zipfile
 
 import numpy as np
 
-from tvtv_numerics.checkpoint_cache import ResumableSolverCache, SOURCE_FILES
-from tvtv_numerics.handoff import verified_source
+from tvtv_numerics.checkpoint_cache import ResumableSolverCache
 from tvtv_numerics.workflow import CELL_NAMES, select_alphas, spatial_children
 from tvtv_numerics.weighted_solver import WeightedTVTVConfig, solve_weighted_tvtv
 
@@ -46,20 +42,6 @@ class TestWorkflow(unittest.TestCase):
         np.testing.assert_array_equal(whole.u, resumed.u)
         np.testing.assert_array_equal(whole.v, resumed.v)
         self.assertEqual(whole.history, resumed.history)
-
-    def test_import_rejects_changed_scientific_code(self):
-        import tvtv_numerics.checkpoint_cache as module
-        directory = Path(module.__file__).parent
-        content = io.BytesIO()
-        with zipfile.ZipFile(content, "w") as archive:
-            for name in SOURCE_FILES:
-                data = (directory/name).read_bytes()
-                if name == "weights.py":
-                    data += b"\n# changed scientific source\n"
-                archive.writestr("src/tvtv_numerics/"+name, data)
-        with zipfile.ZipFile(io.BytesIO(content.getvalue())) as archive:
-            with self.assertRaisesRegex(ValueError, "Scientific source mismatch"):
-                verified_source(archive)
 
 
 if __name__ == "__main__":

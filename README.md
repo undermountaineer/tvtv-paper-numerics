@@ -13,24 +13,19 @@ in [the numerical model](docs/model.md).
 
 ## Installation
 
-From the repository root, with conda or miniforge installed:
+From the repository root, with [uv](https://docs.astral.sh/uv/) installed. The
+versions are pinned in `requirements-lock.txt`, because results can change with
+NumPy or SciPy and the solve cache key does not include library versions:
 
 ```bash
-conda env create -f environment.yml
-conda activate tvtv-numerics
-python -m unittest discover -s tests -v
-```
-
-For an existing environment, update its editable installation:
-
-```bash
-conda activate tvtv-numerics
-python -m pip install --no-build-isolation --no-deps -e .
+uv venv --python 3.12
+uv pip install -r requirements-lock.txt
+uv pip install -e . --no-deps
+.venv/bin/python -m unittest discover -s tests -v
 ```
 
 Python 3.12 is required. The numerical dependencies are NumPy, SciPy and
-Matplotlib. The environment also includes JupyterLab and an IPython kernel.
-The Python commands below work on Linux and Windows.
+Matplotlib. The Python commands below work on Linux and Windows.
 
 ## Experiments
 
