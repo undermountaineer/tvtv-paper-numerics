@@ -1,40 +1,5 @@
-# Generated observations, checkpoints, plots and exports.
-/results/
-/data/
-/figures/exploratory/
-
-# Local Python and Jupyter files.
 __pycache__/
-*.py[cod]
-*.egg-info/
 .venv/
-venv/
-.env
-.envrc
-build/
-dist/
-.ipynb_checkpoints/
-.pytest_cache/
-.vscode/
-*.bak
-*.tmp
-.DS_Store
-Thumbs.db
-
-/MEETING_REPORT_*.txt
-# Versioned clean reference data.
-!/data/
-/data/*
-!/data/reference/
-/data/reference/*
-!/data/reference/synthetic_original_1024/
-/data/reference/synthetic_original_1024/*
-!/data/reference/synthetic_original_1024/reference_1024.npz
-!/data/reference/synthetic_original_1024/validation.json
-
-# Generated experiment report pointers.
-/EXPERIMENT_REPORT_*.txt
-
-# Sectors experiment (sectors/): Middlebury input data and generated outputs.
-/sectors/data/
-/sectors/out/
+# Middlebury data (see README.md) and outputs; the results of the paper in out/ are added with git add -f.
+/data/
+/out/
