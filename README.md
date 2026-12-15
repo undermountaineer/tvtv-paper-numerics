@@ -4,6 +4,8 @@ Code for the numerical experiments of the paper
 
 > V. Pallardó-Julià, T. Unterberger, *Optimal dyadic partitions for parameter learning in motion-compensated denoising and inpainting*, 2026 (arXiv: to be added).
 
+The archived version of this code (v1.0.0) is at TU Wien Research Data: https://doi.org/10.48436/kjwx2-xce80.
+
 It denoises image sequences with TV–TV: a spatial total variation weighted by a parameter α(t, x), an L¹ penalty on the optical-flow equation with the known motion, and a fidelity term with power 3/2. α is learned from one noisy training sequence, either as a single value (bilevel) or piecewise constant on a dyadic partition of space-time (the three-level scheme of the paper: Level 3 learns α on each cell, Level 2 reconstructs with the assembled weight, Level 1 chooses the partition), and the two are compared on fresh noise. TV on each frame separately is the baseline. The data are five Middlebury sequences, built as in Burger, Dirks and Schönlieb (2018), with Gaussian noise whose level varies in space and time.
 
 ## Requirements
