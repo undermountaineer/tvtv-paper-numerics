@@ -26,9 +26,9 @@ unzip other-gt-flow.zip -d data/middlebury
 - `tvtv_numerics/`: the solvers. PDHG for TV–TV with known motion and for TV on each frame, with a weight map α; dyadic space-time cells.
 - `sequences.py`: the test sequences and their noise, in `out/<sequence>[-<noise>]/sequence.npz`.
 - `experiment.py`: learning α with one value and with dyadic partitions, for both models, and the evaluation on fresh noise. Results in `out/<run>/exp_256x9/`.
-- `paper_figures.py`: the figures and the rows of the tables of the paper, from `out/`.
+- `paper_figures.py`: the figure and the rows of the tables of the paper, from `out/`.
 - `tests/`: `python -m unittest discover -s tests -v`.
-- `out/`: the results used in the paper: `summary.json` of each run (learned partitions and α, losses, PSNR and SSIM on fresh noise), and the two reconstructions shown in the figure of the middle frame.
+- `out/`: the results used in the paper: `summary.json` of each run (learned partitions and α, losses, PSNR and SSIM on fresh noise).
 
 ## Reproducing the paper
 
@@ -36,18 +36,17 @@ unzip other-gt-flow.zip -d data/middlebury
 |---|---|
 | Table: spotlight noise on the five sequences | `RubberWhale-spotlight`, `Grove2-spotlight`, `Urban2-spotlight`, `Dimetrodon-spotlight`, `Hydrangea-spotlight` |
 | Table: noise scenarios on RubberWhale | `RubberWhale-spotlight`, `RubberWhale-spread`, `RubberWhale-contrast`, `RubberWhale` (sectors), `RubberWhale-spotlight-flat`, `RubberWhale-homogeneous` |
-| Figure: spotlight noise, learned α and partition (`fig_spotlight_partition.pdf`) | `RubberWhale-spotlight` |
-| Figure: the middle frame (`fig_spotlight_frame.pdf`) | `RubberWhale-spotlight` |
+| Figure: spotlight noise, learned α and partition (`fig_spotlight_partition.pdf`) | `Urban2-spotlight` |
 
 ```
 python sequences.py --noise spotlight                       # the five sequences with spotlight noise
 python sequences.py --sequences RubberWhale                 # sectors noise, in out/RubberWhale
 python sequences.py --sequences RubberWhale --noise spread  # likewise contrast, homogeneous, spotlight-flat
 python experiment.py RubberWhale-spotlight --workers 6      # one run
-python paper_figures.py                                     # figures and table rows from out/
+python paper_figures.py                                     # figure and table rows from out/
 ```
 
-The figures need only `sequences.py --sequences RubberWhale --noise spotlight` and the results in `out/`; the tables need only `out/`. `experiment.py` keeps every finished solve in `tasks.jsonl` and resumes from it when run again. The variant p = 1/2 is `--scale-p 0.5`; it writes to the same `exp_256x9/` and overwrites its `summary.json`, so the results for p = 1/2 in the paper were moved to `out/RubberWhale-spotlight/exp_256x9_p0.5/`. A quick test:
+The figure needs only `sequences.py --sequences Urban2 --noise spotlight` and the results in `out/`; the tables need only `out/`. `experiment.py` keeps every finished solve in `tasks.jsonl` and resumes from it when run again. The variant p = 1/2 is `--scale-p 0.5`; it writes to the same `exp_256x9/` and overwrites its `summary.json`, so the results for p = 1/2 in the paper were moved to `out/RubberWhale-spotlight/exp_256x9_p0.5/`. A quick test:
 
 ```
 python experiment.py RubberWhale --crop 64 --frames 5 --depth 1 --alphas 5 --tol 1e-4 --workers 2

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """The figures and tables of the numerical section of the paper, from the results in out/; nothing is solved.
 
-    python paper_figures.py           # RubberWhale, as in the paper
-    python paper_figures.py Urban2    # the two figures for another sequence (the tables do not change)
+    python paper_figures.py                # Urban2, as in the paper
+    python paper_figures.py RubberWhale    # the figure for another sequence (the tables do not change)
 
 Writes out/fig_spotlight_partition.pdf (sigma, the learned alpha and the partition at the first and last
-frames) and out/fig_spotlight_frame.pdf (middle frame: data, ground truth, and reconstruction and error with
-a single alpha and with the learned partition), and prints the rows of the two tables in LaTeX.
-Gains: change of J against the single alpha of the same model, mean over the three fresh noise draws.
-The figures need out/<sequence>-spotlight/sequence.npz, made by sequences.py.
+frames) and prints the rows of the two tables in LaTeX.
+Each row: for TV-TV, J with the single alpha and with the own partition (units of 1e-2), the gain of the own
+partition and of the partition transferred from frames; for frames, the same without the transfer.
+J: mean over the three fresh noise draws. Gains: change of J against the single alpha of the same model.
+The PSNR of TV-TV, quoted in the text, is printed as LaTeX comments after the rows of tab: sequences.
+The figure needs out/<sequence>-spotlight/sequence.npz, made by sequences.py.
 """
 import json
 import sys
@@ -23,16 +25,17 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "out"
-OWN = "trilevel-pruned"  # the own partition of the paper: scaled Level 3 with p = 0.63, pruning, depth 2
+OWN = "trilevel-pruned"  # the own partition of the paper: scaled Level 3 with p = 0.63, depth 2, merged
+#                          bottom up ("merging" in the paper, "pruned" in the code)
 SEQUENCES = ("RubberWhale", "Grove2", "Urban2", "Dimetrodon", "Hydrangea")
-SCENARIOS = (  # (row label, folder in out/); None: \hline
+SCENARIOS = (  # (row label, folder in out/); None: \hline. The levels of sigma are in the text, not the table.
     ("spotlight", "RubberWhale-spotlight"),
-    ("spread: $(0.02,0.02,0.2)\\to(0.02,0.2,0.2)$", "RubberWhale-spread"),
+    ("spread", "RubberWhale-spread"),
     None,
-    ("contrast: $(0.02,0.04,0.2)\\to(0.02,0.2,0.04)$", "RubberWhale-contrast"),
-    ("sectors: $(0.02,0.06,0.16)\\to(0.02,0.16,0.06)$", "RubberWhale"),
+    ("contrast", "RubberWhale-contrast"),
+    ("sectors", "RubberWhale"),
     None,
-    ("constant, RMS of spotlight", "RubberWhale-spotlight-flat"),
+    ("constant, RMS", "RubberWhale-spotlight-flat"),
     ("constant, $\\sigma=0.1$", "RubberWhale-homogeneous"),
 )
 
@@ -56,36 +59,37 @@ def gain(s, model, method):
     return f"${round(g, 1) + 0.0:.1f}\\%$"  # + 0.0 turns -0.0 into 0.0
 
 
+def loss(s, model, method):
+    return f"{100 * means(s, model, method)['loss']:.3f}"  # J in units of 1e-2
+
+
+def row(label, s):
+    return (f"{label} & {loss(s, 'tvtv', 'bilevel')} & {loss(s, 'tvtv', OWN)} & {gain(s, 'tvtv', OWN)} & "
+            f"{gain(s, 'tvtv', 'transfer-frames')} & & {loss(s, 'frames', 'bilevel')} & "
+            f"{loss(s, 'frames', 'trilevel-global')} & {gain(s, 'frames', 'trilevel-global')} \\\\")
+
+
 def table_sequences():
+    psnr = []
     for name in SEQUENCES:
         s = load(f"{name}-spotlight")
+        print(row(name, s))
         b, t = means(s, "tvtv", "bilevel"), means(s, "tvtv", OWN)
-        print(f"{name} & {gain(s, 'tvtv', OWN)} & {gain(s, 'tvtv', 'transfer-frames')} & "
-              f"{gain(s, 'frames', 'trilevel-global')} & ${b['psnr']:.2f}\\to{t['psnr']:.2f}$ & "
-              f"${b['ssim']:.3f}\\to{t['ssim']:.3f}$ \\\\")
+        psnr.append(f"% {name}: PSNR of TV-TV {b['psnr']:.2f} -> {t['psnr']:.2f} ({t['psnr'] - b['psnr']:+.2f} dB)")
+    print("\n".join(psnr))
 
 
 def table_scenarios():
-    for row in SCENARIOS:
-        if row is None:
-            print("\\hline")
-            continue
-        label, folder = row
-        s = load(folder)
-        local, glob = gain(s, "tvtv", "trilevel-local"), gain(s, "tvtv", "trilevel-global")
-        stated = local if local == glob else f"{local} / {glob}"  # one column for both rules
-        print(f"{label} & {stated} & {gain(s, 'tvtv', 'trilevel-scaled')} & {gain(s, 'tvtv', OWN)} & "
-              f"{gain(s, 'tvtv', 'transfer-frames')} & {gain(s, 'frames', 'trilevel-global')} \\\\")
+    for r in SCENARIOS:
+        print("\\hline" if r is None else row(r[0], load(r[1])))
 
 
-def sequence(folder, s):
-    """Clean frames, sigma and the design data, drawn and cropped exactly as noisy() in experiment.py."""
+def noise_level(folder, s):
+    """sigma, cropped exactly as noisy() in experiment.py."""
     with np.load(ROOT / "out" / folder / "sequence.npz") as z:
-        u, sigma = z["u"], z["sigma"]
-    crop, o = s["crop"], (u.shape[1] - s["crop"]) // 2
-    window = np.s_[:s["frames"], o:o + crop, o:o + crop]
-    f = u + sigma * np.random.default_rng(s["design_seed"]).normal(size=u.shape)
-    return u[window], sigma[window], f[window]
+        sigma = z["sigma"]
+    crop, o = s["crop"], (sigma.shape[1] - s["crop"]) // 2
+    return sigma[:s["frames"], o:o + crop, o:o + crop]
 
 
 def leaves_on(leaves, k, nt):
@@ -122,41 +126,12 @@ def figure_partition(s, sigma):
     plt.close(fig)
 
 
-def figure_frame(s, folder, clean, f):
-    k = (s["frames"] - 1) // 2
-    u = {}
-    for m in ("bilevel", OWN):
-        x = np.load(ROOT / "out" / folder / "exp_256x9" / f"u_tvtv_{m}.npy")
-        assert x.shape == clean.shape, f"u_tvtv_{m}.npy: shape {x.shape}, expected {clean.shape}"
-        u[m] = x[k]
-    err = {m: np.abs(x - clean[k]) for m, x in u.items()}
-    vmax = max(float(np.percentile(e, 99.5)) for e in err.values())  # as reconstructions.png of experiment.py
-    gray = dict(cmap="gray", vmin=0, vmax=1)
-    fig, ax = plt.subplots(2, 3, figsize=(6.6, 4.6), constrained_layout=True)
-    ax[0, 0].imshow(f[k], **gray)
-    ax[0, 0].set_title(f"data, frame {k}")
-    ax[1, 0].imshow(clean[k], **gray)
-    ax[1, 0].set_title("ground truth")
-    for j, (m, title) in enumerate((("bilevel", r"single $\alpha$"), (OWN, "learned partition")), start=1):
-        ax[0, j].imshow(u[m], **gray)
-        ax[0, j].set_title(title)
-        im = ax[1, j].imshow(err[m], cmap="magma", vmin=0, vmax=vmax)
-        ax[1, j].set_title(f"error, {title}")
-    for a in ax.flat:
-        a.set(xticks=[], yticks=[])
-    fig.colorbar(im, ax=ax[1, 1:], shrink=.8)
-    fig.savefig(OUT / "fig_spotlight_frame.pdf")
-    plt.close(fig)
-
-
 if __name__ == "__main__":
     plt.rcParams.update({"font.size": 8})
-    folder = f"{sys.argv[1] if len(sys.argv) > 1 else 'RubberWhale'}-spotlight"
+    folder = f"{sys.argv[1] if len(sys.argv) > 1 else 'Urban2'}-spotlight"
     s = load(folder)
-    clean, sigma, f = sequence(folder, s)
-    figure_partition(s, sigma)
-    figure_frame(s, folder, clean, f)
-    print(f"{folder}: figures in {OUT}\n\ntab: sequences")
+    figure_partition(s, noise_level(folder, s))
+    print(f"{folder}: figure in {OUT}\n\ntab: sequences")
     table_sequences()
     print("\ntab: scenarios")
     table_scenarios()
